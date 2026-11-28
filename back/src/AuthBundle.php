@@ -40,6 +40,8 @@ use SymSvel\Module\Auth\Identity\AppInvitationDispatch;
 use SymSvel\Module\Auth\Identity\EmailVerificationDispatch;
 use SymSvel\Module\Auth\Identity\PasswordPrincipal;
 use SymSvel\Module\Auth\Identity\PrincipalStatus;
+use SymSvel\Module\Auth\Identity\TransactionalPrincipalStatus;
+use SymSvel\Module\Auth\Token\AppPrincipalSecurityData;
 use SymSvel\Module\Auth\Identity\PasswordLogin;
 use SymSvel\Module\Auth\Identity\PasswordResetCompletion;
 use SymSvel\Module\Auth\Identity\PasswordResetDispatch;
