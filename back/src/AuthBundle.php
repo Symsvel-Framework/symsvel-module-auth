@@ -46,6 +46,7 @@ use SymSvel\Module\Auth\Identity\TransactionalPrincipalStatus;
 use SymSvel\Module\Auth\Token\AppPrincipalSecurityData;
 use SymSvel\Module\Auth\Identity\PasswordLogin;
 use SymSvel\Module\Auth\Identity\ExternalAppLogin;
+use SymSvel\Module\Auth\Identity\AppCredentialConfirmation;
 use SymSvel\Module\Auth\Identity\ExternalAppProviders;
 use SymSvel\Module\Auth\Identity\PasswordResetCompletion;
 use SymSvel\Module\Auth\Identity\PasswordResetDispatch;
@@ -196,6 +197,8 @@ final class AuthBundle extends AbstractBundle
         $builder->register(ExternalAppProviders::class)
             ->setArgument('$providers', new TaggedIteratorArgument('symsvel.auth.external_app_identity_provider'));
         $builder->register(ExternalAppLogin::class)->setAutowired(true);
+        $builder->register(AppCredentialConfirmation::class)->setAutowired(true)
+            ->setArgument('$factors', new TaggedIteratorArgument('symsvel.auth.second_factor'));
         $builder->getDefinition(PasswordLogin::class)
             ->setArgument('$secondFactors', new TaggedIteratorArgument('symsvel.auth.second_factor'));
     }
