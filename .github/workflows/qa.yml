@@ -1,9 +1,15 @@
 name: QA
-on: [push, pull_request]
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 # GitHub-hosted matrix jobs use isolated ephemeral DB services for each engine.
 concurrency:
-  group: symsvel-auth-database-matrix-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   test:
