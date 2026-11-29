@@ -51,7 +51,7 @@ const messages = {
 };
 export type InvitationActivationCopy = typeof messages.fr;
 export function invitationActivationCopy(language: string | null): InvitationActivationCopy {
-  const base = language?.toLowerCase().split('-')[0] === 'en' ? messages.en : messages.fr;
+  const base = language?.trim().toLowerCase().replace(/_/g, '-').split('-')[0] === 'fr' ? messages.fr : messages.en;
   return Object.fromEntries(Object.entries(base).map(([key, value]) => [
     key, Array.isArray(value)
       ? value.map((entry, index) => generatedTranslation(language, 'bo.auth.' + key + '.' + index) ?? entry)

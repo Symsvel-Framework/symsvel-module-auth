@@ -110,3 +110,7 @@ Les écrans du module lisent le nom public avec `getProjectBrand()` du composant
 `TransactionalPrincipalStatus` est le contrat optionnel du propriétaire d'identité pour relire/verrouiller un compte actif dans la transaction Auth. ContextIdentityProvider le relaie ; les anciens propriétaires conservent isActive. PasswordLogin App réévalue le statut avant émission lorsque le contrat est disponible. Users fournira le verrou de ligne natif et TwoFactor l'utilisera avant création/consommation de challenge, afin de ne pas recréer des secrets après neutralisation. Les tests Auth couvrent le refus de session et le rollback des contributeurs ; l'ordre des verrous réel sera testé lors de l'intégration Users/TwoFactor.
 
 Le bundle enregistre explicitement le contrat `TransactionalPrincipalStatus` et le service `AppPrincipalSecurityData` sous leurs noms qualifiés, vérifiés par le test de conteneur.
+
+## English interface fallback (2026-11-29)
+
+Native French and English copy follows the requested normalized language, with English for unsupported locales. Module-owned dictionary keys and generated project overrides keep their existing priority. No account preference, API error code, permission or database value changes. Local CT is required.
