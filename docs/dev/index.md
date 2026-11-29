@@ -114,3 +114,7 @@ Le bundle enregistre explicitement le contrat `TransactionalPrincipalStatus` et 
 ## English interface fallback (2026-11-29)
 
 Native French and English copy follows the requested normalized language, with English for unsupported locales. Module-owned dictionary keys and generated project overrides keep their existing priority. No account preference, API error code, permission or database value changes. Local CT is required.
+
+### Auth App dictionary distribution
+
+The module manifest explicitly declares the existing App component so Tooling inventories and distributes its Auth dictionaries, as already documented above. Auth remains the owner of the App authentication labels; no new route or runtime authentication behavior is introduced by the manifest change. The cross-repository native dictionary CI verifies that `app.auth` is actually collected.

@@ -16,7 +16,8 @@
     ],
     "components": {
         "back": "back",
-        "bo": "bo"
+        "bo": "bo",
+        "app": "app"
     },
     "documentation": {
         "dev": "docs/dev",
