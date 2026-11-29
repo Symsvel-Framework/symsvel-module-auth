@@ -8,6 +8,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use SymSvel\Module\Auth\Controller\BoLoginController;
 use SymSvel\Module\Auth\Browser\TrustedBoOrigin;
+use SymSvel\Module\Auth\Browser\TrustedAppOrigin;
+use SymSvel\Module\Auth\Controller\AppBrowserSessionController;
 use SymSvel\Module\Auth\Controller\BoBrowserSessionController;
 use SymSvel\Module\Auth\Controller\AppAuthenticationController;
 use SymSvel\Module\Auth\Controller\AppEmailVerificationController;
@@ -158,7 +160,9 @@ final class AuthBundle extends AbstractBundle
 
         $builder->register(TrustedBoOrigin::class, TrustedBoOrigin::class)->setAutowired(true);
 
-        foreach ([ProfileEmailChangeCompleteController::class, BoBrowserSessionController::class, BoLoginController::class, AppAuthenticationController::class, AppEmailVerificationController::class, AppPasswordResetController::class, BoSessionController::class, BoLogoutController::class, BoRefreshController::class, PasswordResetCompleteController::class, EmailVerificationCompleteController::class, AdminInvitationCompleteController::class, AppInvitationCompleteController::class] as $controller) {
+        $builder->register(TrustedAppOrigin::class, TrustedAppOrigin::class)->setAutowired(true);
+
+        foreach ([AppBrowserSessionController::class, ProfileEmailChangeCompleteController::class, BoBrowserSessionController::class, BoLoginController::class, AppAuthenticationController::class, AppEmailVerificationController::class, AppPasswordResetController::class, BoSessionController::class, BoLogoutController::class, BoRefreshController::class, PasswordResetCompleteController::class, EmailVerificationCompleteController::class, AdminInvitationCompleteController::class, AppInvitationCompleteController::class] as $controller) {
             $builder->register($controller, $controller)
                 ->setAutowired(true)
                 ->addTag('controller.service_arguments');
