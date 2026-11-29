@@ -47,6 +47,17 @@ abstract readonly class BrowserSessionController
             $this->context, $payload['email'], $payload['password'],
             new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
         );
+        return $this->loginResponse($pair, $request);
+    }
+
+    protected function acceptsOrigin(Request $request): bool
+    {
+        return $this->origin->accepts($request);
+    }
+
+    /** Same cookie and 2FA lifecycle for password and trusted external logins. */
+    protected function loginResponse(TokenPair|SecondFactorChallenge|null $pair, Request $request): JsonResponse
+    {
         if ($pair instanceof SecondFactorChallenge) {
             // A previously authenticated browser must not retain an older
             // refresh cookie while a new login is awaiting a second factor.
@@ -141,7 +152,7 @@ abstract readonly class BrowserSessionController
     }
 
     /** @return array<string, mixed>|null */
-    private static function json(Request $request): ?array
+    protected static function json(Request $request): ?array
     {
         if (!str_starts_with(strtolower($request->headers->get('Content-Type', '')), 'application/json')) {
             return null;
@@ -158,7 +169,7 @@ abstract readonly class BrowserSessionController
         return is_array($payload) && !array_is_list($payload) ? $payload : null;
     }
 
-    private static function error(int $status, string $code): JsonResponse
+    protected static function error(int $status, string $code): JsonResponse
     {
         return self::response(['error' => ['code' => $code]], $status);
     }
