@@ -7,6 +7,9 @@ namespace SymSvel\Module\Auth\Tests\Token;
 use PHPUnit\Framework\TestCase;
 use SymSvel\Module\Auth\Identity\ExternalAppIdentityProvider;
 use SymSvel\Module\Auth\Identity\ExternalAppLogin;
+use SymSvel\Module\Auth\Identity\ExternalAppGrant;
+use SymSvel\Module\Auth\Identity\ExternalAppProviders;
+use SymSvel\Module\Auth\Identity\GuardedLoginSecondFactorInterface;
 use SymSvel\Module\Auth\Identity\LoginSecondFactorInterface;
 use SymSvel\Module\Auth\Identity\PasswordLogin;
 use SymSvel\Module\Auth\Identity\PasswordPrincipal;
@@ -34,12 +37,16 @@ final class ExternalAppLoginTest extends TestCase
         $provider = new class implements ExternalAppIdentityProvider {
             public ?TokenSubject $subject = null;
             public int $calls = 0;
+            public bool $allowed = true;
             public function providerId(): string { return 'fixture'; }
-            public function redeem(string $code, string $state, string $browserProof, \DateTimeImmutable $now): ?TokenSubject
-            { ++$this->calls; return $this->subject; }
+            public function redeem(string $code, string $state, string $browserProof, \DateTimeImmutable $now): ?ExternalAppGrant
+            { ++$this->calls; return $this->subject === null ? null : new ExternalAppGrant('fixture', $this->subject, str_repeat('a', 64)); }
+            public function allows(TokenSubject $subject, string $reference, \DateTimeImmutable $now): bool
+            { return $this->allowed; }
         };
         $login = new PasswordLogin($principal, new TokenIssuer($store, new TokenFactory()));
-        $external = new ExternalAppLogin($login, [$provider]);
+        $registry = new ExternalAppProviders([$provider]);
+        $external = new ExternalAppLogin($login, $registry);
         $now = new \DateTimeImmutable('2026-11-29T10:00:00Z');
         $proof = str_repeat('a', 43);
         self::assertNull($external->login('unknown', 'code', $proof, $proof, $now));
@@ -56,6 +63,10 @@ final class ExternalAppLoginTest extends TestCase
         self::assertNull($external->login('fixture', 'code', $proof, $proof, $now));
         self::assertSame([], $store->operations);
         $principal->locked = true;
+        $provider->allowed = false;
+        self::assertNull($external->login('fixture', 'code', $proof, $proof, $now));
+        self::assertSame([], $store->operations);
+        $provider->allowed = true;
         self::assertInstanceOf(TokenPair::class, $external->login('fixture', 'code', $proof, $proof, $now));
         self::assertSame(['save'], $store->operations);
 
@@ -65,10 +76,20 @@ final class ExternalAppLoginTest extends TestCase
             public function complete(string $context, string $challenge, string $code, \DateTimeImmutable $now): ?SecondFactorVerified
             { return null; }
         };
-        $external = new ExternalAppLogin(new PasswordLogin($principal, new TokenIssuer($store, new TokenFactory()), [$factor]), [$provider]);
+        $legacy = new ExternalAppLogin(new PasswordLogin($principal, new TokenIssuer($store, new TokenFactory()), [$factor]), $registry);
+        self::assertNull($legacy->login('fixture', 'code', $proof, $proof, $now));
+        $guarded = new class implements GuardedLoginSecondFactorInterface {
+            public function begin(TokenSubject $subject, \DateTimeImmutable $now): ?SecondFactorChallenge
+            { throw new \LogicException('External grant must not use password challenge.'); }
+            public function beginExternal(ExternalAppGrant $grant, \DateTimeImmutable $now): SecondFactorChallenge|false|null
+            { return new SecondFactorChallenge(str_repeat('A', 43), $now->modify('+5 minutes')); }
+            public function complete(string $context, string $challenge, string $code, \DateTimeImmutable $now): ?SecondFactorVerified
+            { return null; }
+        };
+        $external = new ExternalAppLogin(new PasswordLogin($principal, new TokenIssuer($store, new TokenFactory()), [$guarded]), $registry);
         self::assertInstanceOf(SecondFactorChallenge::class, $external->login('fixture', 'code', $proof, $proof, $now));
         self::assertSame(['save'], $store->operations, 'No second session before 2FA.');
         $this->expectException(\LogicException::class);
-        new ExternalAppLogin($login, [$provider, $provider]);
+        new ExternalAppProviders([$provider, $provider]);
     }
 }

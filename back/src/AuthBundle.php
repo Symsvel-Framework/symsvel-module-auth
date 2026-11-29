@@ -46,6 +46,7 @@ use SymSvel\Module\Auth\Identity\TransactionalPrincipalStatus;
 use SymSvel\Module\Auth\Token\AppPrincipalSecurityData;
 use SymSvel\Module\Auth\Identity\PasswordLogin;
 use SymSvel\Module\Auth\Identity\ExternalAppLogin;
+use SymSvel\Module\Auth\Identity\ExternalAppProviders;
 use SymSvel\Module\Auth\Identity\PasswordResetCompletion;
 use SymSvel\Module\Auth\Identity\PasswordResetDispatch;
 use SymSvel\Module\Auth\Identity\PasswordResetLimiter;
@@ -192,8 +193,9 @@ final class AuthBundle extends AbstractBundle
             ->setArgument('$db', new Reference('doctrine.dbal.default_connection'));
         $builder->getDefinition(TokenIssuer::class)
             ->setArgument(2, new TaggedIteratorArgument('symsvel.auth.session_issued_listener'));
-        $builder->register(ExternalAppLogin::class)->setAutowired(true)
+        $builder->register(ExternalAppProviders::class)
             ->setArgument('$providers', new TaggedIteratorArgument('symsvel.auth.external_app_identity_provider'));
+        $builder->register(ExternalAppLogin::class)->setAutowired(true);
         $builder->getDefinition(PasswordLogin::class)
             ->setArgument('$secondFactors', new TaggedIteratorArgument('symsvel.auth.second_factor'));
     }

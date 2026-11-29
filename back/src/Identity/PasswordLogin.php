@@ -62,13 +62,23 @@ final readonly class PasswordLogin
     }
 
     /** Internal trusted-module entry: never exposed as a subject-ID HTTP endpoint. */
-    public function loginVerifiedApp(TokenSubject $subject, \DateTimeImmutable $now): TokenPair|SecondFactorChallenge|null
+    public function loginVerifiedApp(ExternalAppGrant $grant, ExternalAppProviders $providers, \DateTimeImmutable $now): TokenPair|SecondFactorChallenge|null
     {
+        $subject = $grant->subject;
         if ($subject->context !== 'app' || !$this->principals instanceof TransactionalPrincipalStatus
             || !$this->principals->isActive($subject)) {
             return null;
         }
-        return $this->completePrimaryAuthentication($subject, $now);
+        foreach ($this->secondFactors as $factor) {
+            // An older TwoFactor implementation must never silently lose the
+            // external authorization binding. Ordinary password login is unchanged.
+            if (!$factor instanceof GuardedLoginSecondFactorInterface) return null;
+            $challenge = $factor->beginExternal($grant, $now);
+            if ($challenge === false) return null;
+            if ($challenge !== null) return $challenge;
+        }
+        return $this->tokens->issueWhen($subject, $now,
+            fn (): bool => $this->principals->lockActive($subject) && $providers->allows($grant, $now));
     }
 
     private function completePrimaryAuthentication(TokenSubject $subject, \DateTimeImmutable $now): TokenPair|SecondFactorChallenge|null

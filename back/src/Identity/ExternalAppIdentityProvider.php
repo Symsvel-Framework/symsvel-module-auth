@@ -11,10 +11,13 @@ interface ExternalAppIdentityProvider
 {
     public function providerId(): string;
 
+    /** Verify and consume a single-use browser-bound authorization. */
+    public function redeem(string $code, string $state, string $browserProof, \DateTimeImmutable $now): ?ExternalAppGrant;
+
     /**
-     * Verify and consume the provider's single-use, browser-bound authorization.
-     * The implementation owns all protocol, account association and replay checks.
-     * Return only an authenticated App principal, or null. Never return a BO subject.
+     * Revalidate the exact grant, association and current provider configuration.
+     * Runs within the caller's transaction AFTER the active App owner row lock.
+     * No external effects or network. Must fail closed for expired/revoked grants.
      */
-    public function redeem(string $code, string $state, string $browserProof, \DateTimeImmutable $now): ?TokenSubject;
+    public function allows(TokenSubject $subject, string $reference, \DateTimeImmutable $now): bool;
 }
