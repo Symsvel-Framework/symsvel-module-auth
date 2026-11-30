@@ -7,6 +7,7 @@ namespace SymSvel\Module\Auth\Identity;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use SymSvel\Module\Auth\Token\TokenSubject;
 
 /**
  * Durable, fail-closed fixed-window guard for password reset requests.
@@ -40,9 +41,18 @@ final readonly class PasswordResetLimiter
         return $this->reserveRequest('app', $identifier, $clientIp, $now, 'register_id', 'register_ip');
     }
 
+    /** Independent durable quota for authenticated App security actions. */
+    public function allowSensitiveAction(TokenSubject $subject, string $clientIp, \DateTimeImmutable $now): bool
+    {
+        if ($subject->context !== 'app' || $this->connection->isTransactionActive()
+            || !filter_var($clientIp, FILTER_VALIDATE_IP)) return false;
+        $normalizedIp = bin2hex(inet_pton($clientIp));
+        return $this->reserveRequest('app', (string) $subject->id, $clientIp, $now, 'sensitive_id', 'sensitive_ip', 30, $normalizedIp);
+    }
+
     private function reserveRequest(
         string $context, string $identifier, string $clientIp, \DateTimeImmutable $now,
-        string $identifierScope, string $ipScope,
+        string $identifierScope, string $ipScope, int $identifierWindow = 300, ?string $ipKey = null,
     ): bool {
 
         if (!in_array($context, ['bo', 'app'], true)
@@ -54,9 +64,9 @@ final readonly class PasswordResetLimiter
         // Both reservations are committed together. If either bucket is already
         // occupied the whole attempt is denied, including unknown accounts.
         try {
-            return $this->connection->transactional(function () use ($context, $identifier, $clientIp, $now, $identifierScope, $ipScope): bool {
-                $this->reserve($context, $identifierScope, strtolower(trim($identifier)), 300, $now);
-                $this->reserve($context, $ipScope, $clientIp, 10, $now);
+            return $this->connection->transactional(function () use ($context, $identifier, $clientIp, $now, $identifierScope, $ipScope, $identifierWindow, $ipKey): bool {
+                $this->reserve($context, $identifierScope, strtolower(trim($identifier)), $identifierWindow, $now);
+                $this->reserve($context, $ipScope, $ipKey ?? $clientIp, 10, $now);
 
                 return true;
             });

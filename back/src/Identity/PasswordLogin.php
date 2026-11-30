@@ -6,6 +6,7 @@ namespace SymSvel\Module\Auth\Identity;
 
 use SymSvel\Module\Auth\Token\TokenIssuer;
 use SymSvel\Module\Auth\Token\TokenPair;
+use SymSvel\Module\Auth\Token\TokenSubject;
 
 /**
  * Password verification precedes the factor policy. BO always requires a
@@ -57,6 +58,31 @@ final readonly class PasswordLogin
             return null;
         }
 
+        return $this->completePrimaryAuthentication($subject, $now);
+    }
+
+    /** Internal trusted-module entry: never exposed as a subject-ID HTTP endpoint. */
+    public function loginVerifiedApp(ExternalAppGrant $grant, ExternalAppProviders $providers, \DateTimeImmutable $now): TokenPair|SecondFactorChallenge|null
+    {
+        $subject = $grant->subject;
+        if ($subject->context !== 'app' || !$this->principals instanceof TransactionalPrincipalStatus
+            || !$this->principals->isActive($subject)) {
+            return null;
+        }
+        foreach ($this->secondFactors as $factor) {
+            // An older TwoFactor implementation must never silently lose the
+            // external authorization binding. Ordinary password login is unchanged.
+            if (!$factor instanceof GuardedLoginSecondFactorInterface) return null;
+            $challenge = $factor->beginExternal($grant, $now);
+            if ($challenge === false) return null;
+            if ($challenge !== null) return $challenge;
+        }
+        return $this->tokens->issueWhen($subject, $now,
+            fn (): bool => $this->principals->lockActive($subject) && $providers->allows($grant, $now));
+    }
+
+    private function completePrimaryAuthentication(TokenSubject $subject, \DateTimeImmutable $now): TokenPair|SecondFactorChallenge|null
+    {
         foreach ($this->secondFactors as $factor) {
             $challenge = $factor->begin($subject, $now);
             if ($challenge !== null) {
@@ -66,7 +92,7 @@ final readonly class PasswordLogin
 
         // Fail closed: an absent or permissive provider must never let a BO
         // session bypass the administrator's mandatory second factor.
-        if ($context === 'bo') {
+        if ($subject->context === 'bo') {
             throw new \LogicException('BO requires a registered second-factor provider that issues a challenge.');
         }
 

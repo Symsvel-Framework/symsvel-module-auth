@@ -118,3 +118,9 @@ Native French and English copy follows the requested normalized language, with E
 ### Auth App dictionary distribution
 
 The module manifest explicitly declares the existing App component so Tooling inventories and distributes its Auth dictionaries, as already documented above. Auth remains the owner of the App authentication labels; no new route or runtime authentication behavior is introduced by the manifest change. The cross-repository native dictionary CI verifies that `app.auth` is actually collected.
+
+## Qualification Composer de la connexion externe / External login Composer qualification
+
+FR : la branche isolée `feat/external-app-login` déclare le même alias de série `1.1.x-dev` que `dev`. Le fixture natif Google Login peut ainsi résoudre la contrainte Admins `^1.1` en même temps que l'alias racine temporaire `dev-dev` requis par Users et Google Login. La vraie résolution Composer du projet complet vérifie ces contraintes sans modifier celles des modules. Aucun changement du code runtime ni des versions publiées ; retirer l'alias spécifique à la branche lors de l'intégration finale.
+
+EN: the isolated `feat/external-app-login` branch declares the same `1.1.x-dev` series alias as `dev`. The native Google Login solver fixture can combine the Admins `^1.1` constraint with the temporary root `dev-dev` alias required by Users and Google Login. The full Composer graph verifies these requirements without relaxing module constraints. No runtime or published version change; remove the feature-specific alias during final integration.

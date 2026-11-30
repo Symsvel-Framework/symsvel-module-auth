@@ -44,10 +44,27 @@ final class DbalTokenStore implements TokenStore, AccessTokenLookup
 
     public function findAccessByHash(string $hash): ?AccessTokenRecord
     {
-        $row = $this->connection->fetchAssociative(
-            'SELECT context, principal_id, expires_at, revoked_at FROM symsvel_auth_access_tokens WHERE token_hash = ?',
-            [$hash],
-        );
+        return $this->readAccess($hash, false);
+    }
+
+    /** Caller holds the App account lock. Fence concurrent session revocation. */
+    public function lockAccess(string $hash): ?AccessTokenRecord
+    {
+        if (!$this->connection->isTransactionActive()) throw new \LogicException('Access lock requires a transaction.');
+        return $this->readAccess($hash, true);
+    }
+
+    private function readAccess(string $hash, bool $lock): ?AccessTokenRecord
+    {
+        $sql = 'SELECT context, principal_id, expires_at, revoked_at FROM symsvel_auth_access_tokens WHERE token_hash = ?';
+        if ($lock) {
+            if ($this->connection->getDatabasePlatform() instanceof SQLitePlatform) {
+                $this->connection->executeStatement('UPDATE symsvel_auth_access_tokens SET token_hash = token_hash WHERE token_hash = ?', [$hash]);
+            } else {
+                $sql .= ' FOR UPDATE';
+            }
+        }
+        $row = $this->connection->fetchAssociative($sql, [$hash]);
         if ($row === false) {
             return null;
         }

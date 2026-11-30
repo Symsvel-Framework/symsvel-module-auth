@@ -43,6 +43,7 @@ final class AppBrowserSessionControllerTest extends TestCase
         $controller = $this->controller();
         foreach ([null, 'https://bo.example.test'] as $origin) {
             self::assertSame(403, $controller->login(self::request('login', $origin))->getStatusCode());
+            self::assertSame(403, $controller->external(self::request('external/fixture', $origin), 'fixture')->getStatusCode());
             self::assertSame(403, $controller->refresh(self::request('refresh', $origin))->getStatusCode());
             self::assertSame(403, $controller->logout(self::request('logout', $origin))->getStatusCode());
         }
@@ -66,6 +67,7 @@ final class AppBrowserSessionControllerTest extends TestCase
     public function testLoginRejectsMalformedBodyWithoutTouchingCredentials(): void
     {
         self::assertSame(400, $this->controller()->login(self::request('login'))->getStatusCode());
+        self::assertSame(400, $this->controller()->external(self::request('external/fixture'), 'fixture')->getStatusCode());
     }
 
     public function testBrowserTokenJsonDoesNotExposeRefreshSecret(): void

@@ -11,7 +11,7 @@ use SymSvel\Module\Auth\Token\TokenSubject;
  * Selects an identity owner by context, without a hard dependency on Users.
  * Each tagged provider must implement both identity contracts.
  */
-final class ContextIdentityProvider implements PasswordPrincipal, TransactionalPrincipalStatus
+final class ContextIdentityProvider implements PasswordPrincipal, TransactionalPrincipalStatus, AppPasswordConfirmation
 {
     /** @var array<string, PasswordPrincipal&PrincipalStatus> */
     private array $providers = [];
@@ -41,6 +41,14 @@ final class ContextIdentityProvider implements PasswordPrincipal, TransactionalP
         $provider = $this->providers[$context] ?? null;
 
         return $provider?->authenticate($context, $identifier, $password);
+    }
+
+    public function confirmAppPassword(TokenSubject $subject, #[\SensitiveParameter] string $password): bool
+    {
+        if ($subject->context !== 'app') return false;
+        $provider = $this->providers['app'] ?? null;
+        return $provider instanceof TransactionalPrincipalStatus && $provider instanceof AppPasswordConfirmation
+            && $provider->confirmAppPassword($subject, $password);
     }
 
     public function isActive(TokenSubject $subject): bool
