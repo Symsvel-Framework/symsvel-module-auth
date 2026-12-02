@@ -35,5 +35,22 @@ export default {
   "session": {
     "logout": "Log out",
     "checking": "Checking session…"
+  },
+  "mailTemplates": {
+    "bo": {
+      "password_reset": "Administration password reset",
+      "email_verification": "Administrator email verification",
+      "admin_invitation": "Administrator invitation"
+    },
+    "app": {
+      "password_reset": "Application password reset",
+      "email_verification": "Application email verification",
+      "user_invitation": "Application user invitation"
+    }
+  },
+  "mailVariables": {
+    "resetUrl": "One-time password reset link",
+    "verificationUrl": "One-time email confirmation link",
+    "invitationUrl": "One-time account activation link"
   }
 } as const;
