@@ -7,7 +7,7 @@
         "php": ">=8.4",
         "symfony/framework-bundle": "^8.1",
         "doctrine/dbal": "^4.0",
-        "symsvel-framework/module-mails": "dev-feat/native-mail-customization as 1.0.x-dev",
+        "symsvel-framework/module-mails": "dev-dev",
         "symsvel-framework/module-settings": "dev-dev as 1.0.x-dev"
     },
     "autoload": {
