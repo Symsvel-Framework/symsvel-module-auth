@@ -8,6 +8,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use SymSvel\Module\Auth\Controller\BoLoginController;
 use SymSvel\Module\Auth\Browser\TrustedBoOrigin;
+use SymSvel\Module\Auth\Browser\TrustedAppOrigin;
+use SymSvel\Module\Auth\Controller\AppBrowserSessionController;
 use SymSvel\Module\Auth\Controller\BoBrowserSessionController;
 use SymSvel\Module\Auth\Controller\AppAuthenticationController;
 use SymSvel\Module\Auth\Controller\AppEmailVerificationController;
@@ -40,7 +42,12 @@ use SymSvel\Module\Auth\Identity\AppInvitationDispatch;
 use SymSvel\Module\Auth\Identity\EmailVerificationDispatch;
 use SymSvel\Module\Auth\Identity\PasswordPrincipal;
 use SymSvel\Module\Auth\Identity\PrincipalStatus;
+use SymSvel\Module\Auth\Identity\TransactionalPrincipalStatus;
+use SymSvel\Module\Auth\Token\AppPrincipalSecurityData;
 use SymSvel\Module\Auth\Identity\PasswordLogin;
+use SymSvel\Module\Auth\Identity\ExternalAppLogin;
+use SymSvel\Module\Auth\Identity\AppCredentialConfirmation;
+use SymSvel\Module\Auth\Identity\ExternalAppProviders;
 use SymSvel\Module\Auth\Identity\PasswordResetCompletion;
 use SymSvel\Module\Auth\Identity\PasswordResetDispatch;
 use SymSvel\Module\Auth\Identity\PasswordResetLimiter;
@@ -149,10 +156,16 @@ final class AuthBundle extends AbstractBundle
             ->setArgument('$connection', new Reference('doctrine.dbal.default_connection'));
         $builder->setAlias(PasswordPrincipal::class, ContextIdentityProvider::class);
         $builder->setAlias(PrincipalStatus::class, ContextIdentityProvider::class);
+        $builder->setAlias(TransactionalPrincipalStatus::class, ContextIdentityProvider::class);
+        $builder->register(AppPrincipalSecurityData::class)
+            ->setArgument(0, new Reference('doctrine.dbal.default_connection'))
+            ->setArgument(1, new TaggedIteratorArgument('symsvel.auth.app_principal_security_contributor'));
 
         $builder->register(TrustedBoOrigin::class, TrustedBoOrigin::class)->setAutowired(true);
 
-        foreach ([ProfileEmailChangeCompleteController::class, BoBrowserSessionController::class, BoLoginController::class, AppAuthenticationController::class, AppEmailVerificationController::class, AppPasswordResetController::class, BoSessionController::class, BoLogoutController::class, BoRefreshController::class, PasswordResetCompleteController::class, EmailVerificationCompleteController::class, AdminInvitationCompleteController::class, AppInvitationCompleteController::class] as $controller) {
+        $builder->register(TrustedAppOrigin::class, TrustedAppOrigin::class)->setAutowired(true);
+
+        foreach ([AppBrowserSessionController::class, ProfileEmailChangeCompleteController::class, BoBrowserSessionController::class, BoLoginController::class, AppAuthenticationController::class, AppEmailVerificationController::class, AppPasswordResetController::class, BoSessionController::class, BoLogoutController::class, BoRefreshController::class, PasswordResetCompleteController::class, EmailVerificationCompleteController::class, AdminInvitationCompleteController::class, AppInvitationCompleteController::class] as $controller) {
             $builder->register($controller, $controller)
                 ->setAutowired(true)
                 ->addTag('controller.service_arguments');
@@ -179,6 +192,13 @@ final class AuthBundle extends AbstractBundle
         }
         $builder->getDefinition(ProfileEmailChangeCompletion::class)
             ->setArgument('$db', new Reference('doctrine.dbal.default_connection'));
+        $builder->getDefinition(TokenIssuer::class)
+            ->setArgument(2, new TaggedIteratorArgument('symsvel.auth.session_issued_listener'));
+        $builder->register(ExternalAppProviders::class)
+            ->setArgument('$providers', new TaggedIteratorArgument('symsvel.auth.external_app_identity_provider'));
+        $builder->register(ExternalAppLogin::class)->setAutowired(true);
+        $builder->register(AppCredentialConfirmation::class)->setAutowired(true)
+            ->setArgument('$factors', new TaggedIteratorArgument('symsvel.auth.second_factor'));
         $builder->getDefinition(PasswordLogin::class)
             ->setArgument('$secondFactors', new TaggedIteratorArgument('symsvel.auth.second_factor'));
     }

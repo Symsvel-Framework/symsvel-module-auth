@@ -6,6 +6,7 @@ namespace SymSvel\Module\Auth\Mail;
 
 use SymSvel\Module\Mails\Mail\MailTemplate;
 use SymSvel\Module\Mails\Mail\MailTemplateProviderInterface;
+use SymSvel\Module\Mails\Mail\MailTemplateVariable;
 
 /** Native password recovery messages for the two isolated Auth contexts. */
 final readonly class AuthMailTemplateProvider implements MailTemplateProviderInterface
@@ -22,7 +23,7 @@ final readonly class AuthMailTemplateProvider implements MailTemplateProviderInt
                     'text' => $prefix.'body.txt.twig',
                 ];
             }
-            yield new MailTemplate('auth.'.$context.'.password_reset', $locales, ['resetUrl']);
+            yield new MailTemplate('auth.'.$context.'.password_reset', $locales, ['resetUrl'], [new MailTemplateVariable('resetUrl', 'bo.auth.mailVariables.resetUrl', ['html', 'text'], 'url')]);
 
             $verificationLocales = [];
             foreach (['fr', 'en'] as $locale) {
@@ -33,7 +34,7 @@ final readonly class AuthMailTemplateProvider implements MailTemplateProviderInt
                     'text' => $prefix.'body.txt.twig',
                 ];
             }
-            yield new MailTemplate('auth.'.$context.'.email_verification', $verificationLocales, ['verificationUrl']);
+            yield new MailTemplate('auth.'.$context.'.email_verification', $verificationLocales, ['verificationUrl'], [new MailTemplateVariable('verificationUrl', 'bo.auth.mailVariables.verificationUrl', ['html', 'text'], 'url')]);
         }
 
         $invitationLocales = [];
@@ -45,7 +46,7 @@ final readonly class AuthMailTemplateProvider implements MailTemplateProviderInt
                 'text' => $prefix.'body.txt.twig',
             ];
         }
-        yield new MailTemplate('auth.bo.admin_invitation', $invitationLocales, ['invitationUrl']);
+        yield new MailTemplate('auth.bo.admin_invitation', $invitationLocales, ['invitationUrl'], [new MailTemplateVariable('invitationUrl', 'bo.auth.mailVariables.invitationUrl', ['html', 'text'], 'url')]);
 
         $appInvitationLocales = [];
         foreach (['fr', 'en'] as $locale) {
@@ -56,6 +57,6 @@ final readonly class AuthMailTemplateProvider implements MailTemplateProviderInt
                 'text' => $prefix.'body.txt.twig',
             ];
         }
-        yield new MailTemplate('auth.app.user_invitation', $appInvitationLocales, ['invitationUrl']);
+        yield new MailTemplate('auth.app.user_invitation', $appInvitationLocales, ['invitationUrl'], [new MailTemplateVariable('invitationUrl', 'bo.auth.mailVariables.invitationUrl', ['html', 'text'], 'url')]);
     }
 }

@@ -35,5 +35,22 @@ export default {
   "session": {
     "logout": "Déconnexion",
     "checking": "Vérification de la session…"
+  },
+  "mailTemplates": {
+    "bo": {
+      "password_reset": "Réinitialisation du mot de passe administrateur",
+      "email_verification": "Vérification de l’adresse e-mail administrateur",
+      "admin_invitation": "Invitation administrateur"
+    },
+    "app": {
+      "password_reset": "Réinitialisation du mot de passe utilisateur",
+      "email_verification": "Vérification de l’adresse e-mail utilisateur",
+      "user_invitation": "Invitation utilisateur"
+    }
+  },
+  "mailVariables": {
+    "resetUrl": "Lien à usage unique de réinitialisation du mot de passe",
+    "verificationUrl": "Lien à usage unique de confirmation de l’adresse e-mail",
+    "invitationUrl": "Lien à usage unique d’activation du compte"
   }
 } as const;
