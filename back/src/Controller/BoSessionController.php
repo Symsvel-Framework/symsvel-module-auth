@@ -21,12 +21,7 @@ final readonly class BoSessionController
     #[Route('/apibo/auth/me', name: 'symsvel_auth_bo_me', methods: ['GET'], format: 'json')]
     public function __invoke(Request $request): JsonResponse
     {
-        $authorization = $request->headers->get('Authorization', '');
-        if (!preg_match('/^Bearer ([A-Za-z0-9_-]{43})$/D', $authorization, $matches)) {
-            return $this->unauthorized();
-        }
-
-        $subject = $this->tokens->resolve($matches[1], 'bo', new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $subject = $this->tokens->resolveRequest($request, 'bo', new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         if ($subject === null) {
             return $this->unauthorized();
         }
