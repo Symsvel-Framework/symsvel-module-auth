@@ -89,13 +89,7 @@ final readonly class AppAuthenticationController
     #[Route('/api/auth/me', name: 'symsvel_auth_app_me', methods: ['GET'], format: 'json')]
     public function me(Request $request): JsonResponse
     {
-        $token = self::bearer($request);
-        if ($token === null) {
-            return self::answer(['error' => ['code' => 'unauthorized']], 401);
-        }
-        $subject = $this->access->resolve(
-            $token, 'app', new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
-        );
+        $subject = $this->access->resolveRequest($request, 'app', new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         return $subject === null
             ? self::answer(['error' => ['code' => 'unauthorized']], 401)
             : self::answer(['id' => $subject->id, 'context' => 'app']);

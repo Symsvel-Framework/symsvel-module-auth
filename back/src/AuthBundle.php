@@ -26,6 +26,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use SymSvel\Module\Auth\Identity\AuthenticatedTokenResolver;
+use SymSvel\Module\Auth\Identity\RequestPrincipalResolver;
 use SymSvel\Module\Auth\Identity\ContextIdentityProvider;
 use SymSvel\Module\Auth\Identity\ContextPasswordResetIdentity;
 use SymSvel\Module\Auth\Identity\ContextEmailVerificationIdentity;
@@ -190,6 +191,7 @@ final class AuthBundle extends AbstractBundle
         ] as $service) {
             $builder->register($service, $service)->setAutowired(true);
         }
+        $builder->setAlias(RequestPrincipalResolver::class, AuthenticatedTokenResolver::class);
         $builder->getDefinition(ProfileEmailChangeCompletion::class)
             ->setArgument('$db', new Reference('doctrine.dbal.default_connection'));
         $builder->getDefinition(TokenIssuer::class)
